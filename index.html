@@ -272,7 +272,7 @@ body.playing #game-wrap { bottom: calc(52px + var(--kbh)); }
 <script>
 (() => { // own scope: js-dos.js declares many short global names ($, ci, p, …)
 'use strict';
-const APP_VERSION = '2.2.8';
+const APP_VERSION = '2.2.9';
 const $ = id => document.getElementById(id);
 $('app-version').textContent = $('lib-version').textContent = 'v' + APP_VERSION;
 function setStatus(s) { const v = $('app-version'); v.textContent = s || 'v' + APP_VERSION; v.classList.toggle('busy', !!s); }
@@ -756,7 +756,7 @@ async function launch(id, stateId) {
     URL.revokeObjectURL(bundleUrl); bundleUrl = null; // bundle is loaded; don't keep a second copy alive
     current = { id, name: game.name };
     setSession({ gameId: id, name: game.name, startedAt: Date.now(), hiddenAt: 0 });
-    logEvt('info', 'Started ' + game.name + (meta ? ' from “' + meta.label + '”' : '') + [soundOff() && 'sound off', canvasGfx() && 'canvas graphics', localTiming() && 'worker timing'].filter(Boolean).map(x => ' (' + x + ')').join(''));
+    logEvt('info', 'Started ' + game.name + (meta ? ' from “' + meta.label + '”' : '') + [soundOff() && 'sound off', canvasGfx() && 'canvas graphics', !localTiming() && 'page timing'].filter(Boolean).map(x => ' (' + x + ')').join(''));
     $('tabs').classList.toggle('multidisk', (game.disks || 1) > 1);
     tx('games', 'readwrite', st => { game.lastPlayed = Date.now(); st.put(game, id); }).catch(() => {});
 
@@ -1119,9 +1119,10 @@ $('gfx-btn').onclick = () => {
   try { localStorage.setItem('dp.canvas', canvasGfx() ? '0' : '1'); } catch (e) {}
   showGfxBtn(); toast(canvasGfx() ? 'Canvas graphics for games you start' : 'WebGL graphics for games you start');
 };
-// Timing (crash hunt): every time the emulator pauses it normally asks this page to wake it up, thousands of
-// times a second. "Worker" keeps those wake-ups inside the emulator's own thread instead.
-function localTiming() { try { return localStorage.getItem('dp.localsleep') === '1'; } catch (e) { return false; } }
+// Timing: every time the emulator pauses, stock js-dos asks this page to wake it up — in PQ1/PQ2 ~77,000
+// round trips a second, which crashed iOS Safari after ~2 min. "Worker" (default since v2.2.9) keeps those
+// wake-ups inside the emulator's own thread. "Page" is the stock behaviour, kept only as a fallback.
+function localTiming() { try { return localStorage.getItem('dp.localsleep') !== '0'; } catch (e) { return true; } }
 function showTimingBtn() { $('timing-btn').textContent = localTiming() ? '⏱ Timing: worker' : '⏱ Timing: page'; }
 showTimingBtn();
 $('timing-btn').onclick = () => {
