@@ -190,6 +190,7 @@ body.playing #game-wrap { bottom: calc(52px + var(--kbh)); }
       <div class="sbtn ghost" id="storage-info"></div>
       <div class="sbtn ghost" id="sound-btn"></div>
       <div class="sbtn ghost" id="gfx-btn"></div>
+      <div class="sbtn ghost" id="timing-btn"></div>
       <div class="sbtn ghost" id="lib-version"></div>
     </div>
   </div>
@@ -271,7 +272,7 @@ body.playing #game-wrap { bottom: calc(52px + var(--kbh)); }
 <script>
 (() => { // own scope: js-dos.js declares many short global names ($, ci, p, …)
 'use strict';
-const APP_VERSION = '2.2.7';
+const APP_VERSION = '2.2.8';
 const $ = id => document.getElementById(id);
 $('app-version').textContent = $('lib-version').textContent = 'v' + APP_VERSION;
 function setStatus(s) { const v = $('app-version'); v.textContent = s || 'v' + APP_VERSION; v.classList.toggle('busy', !!s); }
@@ -284,7 +285,7 @@ function logEvt(level, msg) {
   try {
     const log = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
     const mem = performance.memory ? ' heap=' + Math.round(performance.memory.usedJSHeapSize / 1048576) + 'MB' : '';
-    log.push({ t: Date.now(), level, msg: String(msg).slice(0, 400) + mem, game: current ? current.name : '' });
+    log.push({ t: Date.now(), level, msg: String(msg).slice(0, 900) + mem, game: current ? current.name : '' });
     localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(-120)));
   } catch (e) {}
 }
@@ -631,6 +632,60 @@ const POLL_EMU = false;
 let dosInstance = null, CI = null, current = null; // current = { id, name }
 let frames = 0, bootAt = 0, busy = false, lastSaveAt = 0, lastInputAt = 0;
 
+// ── Traffic meter (crash hunt) ──
+// v2.0 itself, sound off and canvas graphics all still crash in PQ1/PQ2 after ~2 min, while KQ4 plays on.
+// Count every message between the emulator worker and this page (by type, with payload size) and how
+// late the page's own timers run, so a crash report shows what PQ does differently from KQ4.
+const TRAFFIC = { in: {}, out: {}, inBytes: 0, outBytes: 0 };
+function payloadBytes(p) {
+  if (!p || typeof p !== 'object') return typeof p === 'string' ? p.length : 0;
+  let n = 0;
+  for (const k in p) {
+    const v = p[k];
+    if (v && v.byteLength !== undefined) n += v.byteLength;
+    else if (typeof v === 'string') n += v.length;
+    else if (Array.isArray(v)) for (const x of v) n += x && x.heapu8 ? x.heapu8.byteLength : x && x.byteLength !== undefined ? x.byteLength : 0;
+  }
+  return n;
+}
+function countMsg(dir, d) {
+  if (!d || !d.name) return;
+  const bytes = payloadBytes(d.props), t = TRAFFIC[dir];
+  (t[d.name] = t[d.name] || { n: 0, b: 0 }).n++; t[d.name].b += bytes;
+  TRAFFIC[dir + 'Bytes'] += bytes;
+}
+if (window.Worker) {
+  const W = window.Worker;
+  window.Worker = class extends W {
+    constructor(...a) { super(...a); this.addEventListener('message', e => countMsg('in', e.data)); }
+    postMessage(m, ...r) { countMsg('out', m); return super.postMessage(m, ...r); }
+  };
+}
+let trafStart = 0, trafPrev = null, trafLastLog = 0, trafLate = 0, trafTick = 0;
+function trafficReset() { TRAFFIC.in = {}; TRAFFIC.out = {}; TRAFFIC.inBytes = TRAFFIC.outBytes = 0; trafStart = trafTick = Date.now(); trafPrev = null; trafLastLog = 0; trafLate = 0; }
+// "in: update-lines 60/s 230KB/s, sound-push 21/s …" over the last window
+function trafficLine(prev, now, secs) {
+  const rate = dir => Object.keys(now[dir]).map(k => {
+    const a = now[dir][k], b = (prev && prev[dir][k]) || { n: 0, b: 0 }, n = (a.n - b.n) / secs, kb = (a.b - b.b) / secs / 1024;
+    return { k: k.replace(/^w[sc]-/, ''), n, kb };
+  }).filter(x => x.n >= 0.5).sort((x, y) => y.n - x.n).map(x => x.k + ' ' + Math.round(x.n) + '/s' + (x.kb >= 1 ? ' ' + Math.round(x.kb) + 'KB/s' : '')).join(', ');
+  return 'in: ' + (rate('in') || '-') + ' | out: ' + (rate('out') || '-');
+}
+function trafficSnap() { return JSON.parse(JSON.stringify({ in: TRAFFIC.in, out: TRAFFIC.out })); }
+setInterval(async () => {
+  const now = Date.now(), late = now - trafTick - 5000; trafTick = now;
+  if (!CI || !current || document.hidden) { trafPrev = null; return; }
+  if (late > trafLate) trafLate = late; // worst timer delay this game: the page falling behind
+  const snap = trafficSnap(), secs = trafPrev ? (now - trafPrev.t) / 1000 : (now - trafStart) / 1000;
+  const line = trafficLine(trafPrev && trafPrev.s, snap, Math.max(1, secs));
+  trafPrev = { t: now, s: snap };
+  const ci = CI, st = await Promise.race([ci.asyncifyStats().catch(() => null), sleep(3000).then(() => null)]);
+  const extra = st ? ' | emu: ' + Math.round(st.heap / 1048576) + 'MB, cycles ' + st.cycles + ', sleeps ' + st.sleepCount : '';
+  const up = Math.round((now - trafStart) / 1000);
+  setSession({ traffic: up + 's ' + line + ' | page timer late ' + trafLate + 'ms' + extra });
+  if (now - trafLastLog >= 30000) { trafLastLog = now; logEvt('info', 'Traffic at ' + up + 's — ' + line + ' | late ' + trafLate + 'ms' + extra); }
+}, 5000);
+
 async function stopEmu() {
   const d = dosInstance; dosInstance = null; CI = null; current = null;
   // js-dos stop() can hang forever; never let it block the UI
@@ -687,8 +742,9 @@ async function launch(id, stateId) {
         thinSidebar: true, renderAspect: '4/3', renderBackend: canvasGfx() ? 'canvas' : 'webgl',
         onEvent: (ev, ci) => {
           if (ev !== 'ci-ready') return;
-          clearTimeout(to); CI = ci; bootAt = Date.now();
+          clearTimeout(to); CI = ci; bootAt = Date.now(); trafficReset();
           if (soundOff()) try { ci.sendBackendEvent({ type: 'dp-nosound' }); } catch (e) {} // emulator stops streaming sound
+          if (localTiming()) try { ci.sendBackendEvent({ type: 'dp-localsleep' }); } catch (e) {} // emulator stops ping-ponging wake-ups through this page
           try { ci.events().onFrame(() => { frames++; }); } catch (e) {}
           if (POLL_EMU) try { ci.events().onMessage((type, ...a) => { if (type === 'error') logEvt('emu', a.join(' ')); }); } catch (e) {}
           try { ci.events().onExit(() => { if (CI === ci) emuTrouble('The emulator shut down unexpectedly.'); }); } catch (e) {}
@@ -700,7 +756,7 @@ async function launch(id, stateId) {
     URL.revokeObjectURL(bundleUrl); bundleUrl = null; // bundle is loaded; don't keep a second copy alive
     current = { id, name: game.name };
     setSession({ gameId: id, name: game.name, startedAt: Date.now(), hiddenAt: 0 });
-    logEvt('info', 'Started ' + game.name + (meta ? ' from “' + meta.label + '”' : '') + [soundOff() && 'sound off', canvasGfx() && 'canvas graphics'].filter(Boolean).map(x => ' (' + x + ')').join(''));
+    logEvt('info', 'Started ' + game.name + (meta ? ' from “' + meta.label + '”' : '') + [soundOff() && 'sound off', canvasGfx() && 'canvas graphics', localTiming() && 'worker timing'].filter(Boolean).map(x => ' (' + x + ')').join(''));
     $('tabs').classList.toggle('multidisk', (game.disks || 1) > 1);
     tx('games', 'readwrite', st => { game.lastPlayed = Date.now(); st.put(game, id); }).catch(() => {});
 
@@ -1063,6 +1119,15 @@ $('gfx-btn').onclick = () => {
   try { localStorage.setItem('dp.canvas', canvasGfx() ? '0' : '1'); } catch (e) {}
   showGfxBtn(); toast(canvasGfx() ? 'Canvas graphics for games you start' : 'WebGL graphics for games you start');
 };
+// Timing (crash hunt): every time the emulator pauses it normally asks this page to wake it up, thousands of
+// times a second. "Worker" keeps those wake-ups inside the emulator's own thread instead.
+function localTiming() { try { return localStorage.getItem('dp.localsleep') === '1'; } catch (e) { return false; } }
+function showTimingBtn() { $('timing-btn').textContent = localTiming() ? '⏱ Timing: worker' : '⏱ Timing: page'; }
+showTimingBtn();
+$('timing-btn').onclick = () => {
+  try { localStorage.setItem('dp.localsleep', localTiming() ? '0' : '1'); } catch (e) {}
+  showTimingBtn(); toast(localTiming() ? 'Worker timing for games you start' : 'Page timing for games you start');
+};
 $('log-btn').onclick = () => { $('log-text').textContent = logText(); $('log-scrim').classList.add('show'); };
 $('log-close').onclick = closeSheets;
 $('log-scrim').onclick = e => { if (e.target === $('log-scrim')) closeSheets(); };
@@ -1076,7 +1141,7 @@ async function checkLastSession() {
   clearSession();
   if (!s || !s.gameId) return;
   const how = s.unloadedAt ? 'closed' : s.hiddenAt ? 'background' : 'crash';
-  logEvt(how === 'closed' ? 'info' : 'error', 'Previous session of ' + s.name + ' ended: ' + ({ closed: 'page closed/reloaded mid-game', background: 'discarded while in background', crash: 'page crashed while playing' })[how] + ' (last sign of life ' + new Date(s.beat).toLocaleTimeString() + (s.mem ? ', emulator memory ' + s.mem + ' MB' : '') + (s.sent ? ', frames sent ' + s.sent + ', backlog ' + (s.lag || 0) : '') + ')');
+  logEvt(how === 'closed' ? 'info' : 'error', 'Previous session of ' + s.name + ' ended: ' + ({ closed: 'page closed/reloaded mid-game', background: 'discarded while in background', crash: 'page crashed while playing' })[how] + ' (last sign of life ' + new Date(s.beat).toLocaleTimeString() + (s.mem ? ', emulator memory ' + s.mem + ' MB' : '') + (s.traffic ? ', last traffic ' + s.traffic : '') + (s.sent ? ', frames sent ' + s.sent + ', backlog ' + (s.lag || 0) : '') + ')');
   const latest = (await statesOf(s.gameId))[0];
   const box = document.createElement('div'); box.className = 'notice';
   box.textContent = ({
