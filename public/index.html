@@ -10,6 +10,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/DosPlay/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/DosPlay/favicon.png">
 <title>DOS/PLAY</title>
+<script>
+// Laptop layout: a mouse/trackpad is the main pointer, on a screen bigger than a phone's. Everything else gets the touch layout.
+(() => {
+  const mq = matchMedia('(hover: hover) and (pointer: fine)');
+  const set = () => document.documentElement.classList.toggle('desktop', mq.matches && Math.min(screen.width, screen.height) >= 600);
+  set(); if (mq.addEventListener) mq.addEventListener('change', set);
+})();
+</script>
 <link rel="stylesheet" href="/DosPlay/js-dos.css">
 <script src="/DosPlay/js-dos.js"></script>
 <style>
@@ -151,20 +159,43 @@ body.playing #game-wrap { bottom: calc(52px + var(--kbh)); }
 
 /* Landscape phone: game in the middle, D-pad left, action keys right, F-keys under the game */
 @media (orientation: landscape) and (max-height: 560px) {
-  body.playing #game-wrap { top: 0; bottom: 46px; left: calc(196px + env(safe-area-inset-left)); right: calc(92px + env(safe-area-inset-right)); }
-  body.playing #dos-root > div { align-items: center !important; }
-  body.playing #dos-root canvas { width: auto !important; height: 100% !important; max-width: 100%; margin: 0 auto; }
-  #controls { height: auto; top: 0; background: transparent; border-top: none; pointer-events: none; }
-  #controls > * { pointer-events: auto; }
-  #frow { position: fixed; left: calc(196px + env(safe-area-inset-left)); right: calc(92px + env(safe-area-inset-right)); bottom: 0; height: 46px; border-bottom: none; border-top: 1px solid #1e2433; background: #0f1117; }
-  #fscroll { padding: 0 8px; }
-  #tabs { position: fixed; top: 0; left: 0; width: calc(196px + env(safe-area-inset-left)); height: auto; flex-wrap: wrap; padding: 8px 8px 8px calc(8px + env(safe-area-inset-left)); border-bottom: none; overflow: visible; background: #0f1117; }
-  #app-version { display: none; }
-  #dpad-wrap { position: fixed; left: 0; bottom: 0; top: 88px; width: calc(196px + env(safe-area-inset-left)); height: auto; padding: 4px 8px 10px calc(8px + env(safe-area-inset-left)); background: #0f1117; }
-  #action-col { position: fixed; top: 0; bottom: 0; right: 0; width: calc(92px + env(safe-area-inset-right)); justify-content: center; padding: 8px calc(8px + env(safe-area-inset-right)) 8px 8px; background: #0f1117; }
-  .ab, #action-col .ab { height: 52px; flex: none; }
-  #toast { bottom: 60px; }
+  html:not(.desktop) body.playing #game-wrap { top: 0; bottom: 46px; left: calc(196px + env(safe-area-inset-left)); right: calc(92px + env(safe-area-inset-right)); }
+  html:not(.desktop) body.playing #dos-root > div { align-items: center !important; }
+  html:not(.desktop) body.playing #dos-root canvas { width: auto !important; height: 100% !important; max-width: 100%; margin: 0 auto; }
+  html:not(.desktop) #controls { height: auto; top: 0; background: transparent; border-top: none; pointer-events: none; }
+  html:not(.desktop) #controls > * { pointer-events: auto; }
+  html:not(.desktop) #frow { position: fixed; left: calc(196px + env(safe-area-inset-left)); right: calc(92px + env(safe-area-inset-right)); bottom: 0; height: 46px; border-bottom: none; border-top: 1px solid #1e2433; background: #0f1117; }
+  html:not(.desktop) #fscroll { padding: 0 8px; }
+  html:not(.desktop) #tabs { position: fixed; top: 0; left: 0; width: calc(196px + env(safe-area-inset-left)); height: auto; flex-wrap: wrap; padding: 8px 8px 8px calc(8px + env(safe-area-inset-left)); border-bottom: none; overflow: visible; background: #0f1117; }
+  html:not(.desktop) #app-version { display: none; }
+  html:not(.desktop) #dpad-wrap { position: fixed; left: 0; bottom: 0; top: 88px; width: calc(196px + env(safe-area-inset-left)); height: auto; padding: 4px 8px 10px calc(8px + env(safe-area-inset-left)); background: #0f1117; }
+  html:not(.desktop) #action-col { position: fixed; top: 0; bottom: 0; right: 0; width: calc(92px + env(safe-area-inset-right)); justify-content: center; padding: 8px calc(8px + env(safe-area-inset-right)) 8px 8px; background: #0f1117; }
+  html:not(.desktop) .ab, html:not(.desktop) #action-col .ab { height: 52px; flex: none; }
+  html:not(.desktop) #toast { bottom: 60px; }
 }
+
+/* Laptop (html.desktop): real keyboard, so no D-pad / F-keys / Type. One slim bar on top, game fills the rest */
+#tab-game, #sync-chip, #sync-box { display: none; }
+html.desktop #frow, html.desktop #dpad-wrap, html.desktop #tab-menu { display: none; }
+html.desktop #controls { top: 0; bottom: auto; height: 44px; border-top: none; z-index: 20; }
+html.desktop #tabs { width: 100%; padding: 0 16px; gap: 8px; }
+html.desktop .menu-item { display: flex; border-color: #2a3050; color: #e2e8f0; }
+html.desktop #tabs:not(.multidisk) .disk-item { display: none; }
+html.desktop #tab-game { display: block; font-size: 13px; font-weight: 600; margin-right: 8px; max-width: 32vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.desktop #app-version { color: #4a5568; }
+html.desktop #sync-chip.on { display: flex; margin-left: auto; color: #68d391; }
+html.desktop #sync-chip.warn { color: #f6e0c0; border-color: #6b4a2f; background: #241c10; }
+html.desktop #sync-chip.on + #app-version { margin-left: 0; }
+html.desktop body.playing #game-wrap { top: 44px; bottom: 0; }
+html.desktop #dos-root > div { align-items: center !important; justify-content: center; }
+html.desktop #dos-root canvas { width: min(100vw, calc((100vh - 44px) * 4 / 3)) !important; height: auto !important; aspect-ratio: 4 / 3; max-height: none; object-fit: fill; margin: 0 auto; left: 0 !important; top: 0 !important; /* js-dos adds its own centering offset */ }
+html.desktop #toast { bottom: 28px; }
+html.desktop #library, html.desktop .notice, html.desktop #sync-box { max-width: 640px; }
+html.desktop #sync-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; background: #141925; border: 1px solid #1e2433; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.45; color: #a0aec0; }
+#sync-text { flex: 1; min-width: 220px; white-space: pre-line; }
+html.desktop .scrim { align-items: center; }
+html.desktop .sheet { max-width: 640px; border-bottom: 1px solid #2a3050; border-radius: 16px; }
+html.desktop .btn:hover, html.desktop .sbtn:hover, html.desktop .tab:hover { filter: brightness(1.25); }
 </style>
 </head>
 <body>
@@ -180,6 +211,7 @@ body.playing #game-wrap { bottom: calc(52px + var(--kbh)); }
       <div id="err"></div>
     </div>
     <div id="notice-slot"></div>
+    <div id="sync-box"><span id="sync-text"></span><div class="sbtn primary" id="sync-btn"></div><div class="sbtn ghost" id="sync-off">Stop</div></div>
     <div id="library"></div>
     <div id="backup">
       <div class="sbtn" id="export-btn">⬇ Back up saves</div>
@@ -215,11 +247,13 @@ body.playing #game-wrap { bottom: calc(52px + var(--kbh)); }
   </div>
 
   <div id="tabs">
+    <div id="tab-game"></div>
     <div class="tab" id="tab-menu">☰ Menu</div>
     <div class="tab" id="tab-save" data-action="save">💾 Save</div>
     <div class="tab" id="tab-saves" data-action="saves">📂 Saves</div>
     <div class="tab menu-item disk-item" data-action="disk">💽 Next disk</div>
     <div class="tab menu-item" data-action="eject">⏏ Eject</div>
+    <div class="tab" id="sync-chip"></div>
     <div id="app-version"></div>
   </div>
 
@@ -245,7 +279,7 @@ body.playing #game-wrap { bottom: calc(52px + var(--kbh)); }
 </div>
 
 <input type="file" id="file-input" accept=".zip,.img,.ima,.exe,.com,.bat,.jsdos" style="display:none">
-<input type="file" id="import-input" accept=".dosplay,.json" style="display:none">
+<input type="file" id="import-input" accept=".dosplay,.json" multiple style="display:none">
 <div id="loading"><div class="spin"></div><div id="ltxt">LOADING</div></div>
 <div id="toast"></div>
 
@@ -254,7 +288,7 @@ body.playing #game-wrap { bottom: calc(52px + var(--kbh)); }
   <div class="sheet">
     <div class="sheet-head"><h4 id="saves-title">Saves</h4><div class="sbtn primary" id="saves-new">＋ New save</div><div class="sbtn ghost ibtn" id="saves-close">✕</div></div>
     <div class="sheet-body" id="saves-list"></div>
-    <div class="sheet-foot"><span class="grow"></span><span id="saves-count"></span></div>
+    <div class="sheet-foot"><div class="sbtn" id="saves-send">☁ Send latest to Files</div><div class="sbtn" id="saves-get">☁ Get from Files</div><span class="grow"></span><span id="saves-count"></span></div>
   </div>
 </div>
 <!-- Diagnostics log -->
@@ -272,7 +306,7 @@ body.playing #game-wrap { bottom: calc(52px + var(--kbh)); }
 <script>
 (() => { // own scope: js-dos.js declares many short global names ($, ci, p, …)
 'use strict';
-const APP_VERSION = '2.2.9';
+const APP_VERSION = '2.3.0';
 const $ = id => document.getElementById(id);
 $('app-version').textContent = $('lib-version').textContent = 'v' + APP_VERSION;
 function setStatus(s) { const v = $('app-version'); v.textContent = s || 'v' + APP_VERSION; v.classList.toggle('busy', !!s); }
@@ -754,7 +788,7 @@ async function launch(id, stateId) {
     });
     const ci = await ready;
     URL.revokeObjectURL(bundleUrl); bundleUrl = null; // bundle is loaded; don't keep a second copy alive
-    current = { id, name: game.name };
+    current = { id, name: game.name }; $('tab-game').textContent = game.name;
     setSession({ gameId: id, name: game.name, startedAt: Date.now(), hiddenAt: 0 });
     logEvt('info', 'Started ' + game.name + (meta ? ' from “' + meta.label + '”' : '') + [soundOff() && 'sound off', canvasGfx() && 'canvas graphics', !localTiming() && 'page timing'].filter(Boolean).map(x => ' (' + x + ')').join(''));
     $('tabs').classList.toggle('multidisk', (game.disks || 1) > 1);
@@ -838,6 +872,7 @@ async function saveState(opts = {}) {
     if (!label) label = kind === 'auto' ? 'Autosave' : 'Save ' + ((await statesOf(game.id)).filter(s => s.kind === 'manual').length + 1);
     const id = await addState({ gameId: game.id, gameName: game.name, label, kind, savSize: size, size: changes.length, createdAt: Date.now(), thumb }, changes);
     lastSaveAt = Date.now();
+    if (kind === 'manual') syncFolder();
     logEvt('info', (kind === 'auto' ? 'Autosaved' : 'Saved') + ' “' + label + '” (' + fmtSize(changes.length) + (POLL_EMU ? ', emulator memory ' + (await readMem(ci)) + ' MB' : '') + ')');
     if (kind === 'manual' && !opts.label) toast('💾 Saved as “' + label + '” — tap to name it', false, () => renameState(id, label));
     else if (kind === 'manual') toast('💾 Saved “' + label + '”');
@@ -878,6 +913,7 @@ async function renameState(id, cur) {
   if (!name) return;
   await updateState(id, { label: name, kind: 'manual' }); // a named autosave is kept for good
   toast('✎ Renamed to “' + name + '”');
+  syncFolder(id);
   if ($('saves-scrim').classList.contains('show')) renderSaves();
 }
 
@@ -946,7 +982,8 @@ function restartInto(gameId, stateId) {
 }
 function leaveToLibrary() {
   clearSession(); busy = true; showLoad('CLOSING');
-  Promise.race([stopEmu(), sleep(2000)]).finally(() => location.reload());
+  Promise.all([Promise.race([stopEmu(), sleep(2000)]), Promise.race([syncing, sleep(8000)])]).finally( // let a save finish copying to the folder
+    () => location.reload());
 }
 
 // Multi-disk games: rotate to the next floppy image (DOSBox-X swap)
@@ -986,6 +1023,7 @@ async function addGameFile(file) {
   else bundle = bundleFromFloppy(bytes);
   const name = file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
   await putGame({ id, name, disks, size: bundle.length, addedAt: Date.now(), lastPlayed: 0 }, bundle);
+  syncMemo(m => { m.seen = {}; }); syncFolder(); // the folder may already hold saves for this game
   return id;
 }
 
@@ -1040,12 +1078,14 @@ function openSaves(gameId, name) {
   $('saves-title').textContent = name;
   $('saves-new').style.display = current && current.id === gameId ? '' : 'none';
   $('saves-scrim').classList.add('show');
-  renderSaves();
+  renderSaves(); syncFolder();
 }
 async function renderSaves() {
   if (!savesCtx) return;
   const { gameId } = savesCtx, inGame = !!(current && current.id === gameId);
   const list = await statesOf(gameId), box = $('saves-list');
+  $('saves-send').textContent = isDesktop() ? '⬇ Download latest' : '☁ Send latest to Files'; $('saves-get').textContent = isDesktop() ? '⬆ Import saves' : '☁ Get from Files';
+  $('saves-send').style.display = !syncDir && list.length ? '' : 'none'; $('saves-get').style.display = syncDir ? 'none' : '';
   box.innerHTML = '';
   const manual = list.filter(s => s.kind !== 'auto').length;
   $('saves-count').textContent = manual + ' saved · ' + (list.length - manual) + ' auto';
@@ -1073,8 +1113,8 @@ async function renderSaves() {
     });
     b('✎', 'ibtn', () => renameState(s.id, s.label));
     b('🗑', 'ibtn ghost', async () => {
-      if (!(await confirmDlg('Delete “' + s.label + '”?', fmtWhen(s.createdAt) + '. This can’t be undone.', 'Delete', true))) return;
-      await deleteState(s.id); renderSaves(); renderLibrary();
+      if (!(await confirmDlg('Delete “' + s.label + '”?', fmtWhen(s.createdAt) + '. This can’t be undone.' + (syncDir && s.kind !== 'auto' ? ' Its copy in the folder “' + syncDir.name + '” is deleted too.' : ''), 'Delete', true))) return;
+      await deleteState(s.id); await syncForget(s); renderSaves(); renderLibrary();
     });
     row.append(th, info, acts); box.appendChild(row);
   });
@@ -1082,7 +1122,7 @@ async function renderSaves() {
     const del = document.createElement('div'); del.className = 'sbtn ghost'; del.style.cssText = 'margin:14px auto 2px;width:max-content';
     del.textContent = 'Remove game from this device';
     del.onclick = async () => {
-      if (!(await confirmDlg('Remove “' + savesCtx.name + '”?', 'The game and all ' + list.length + ' of its saves will be deleted from this device. Back up saves first if you want to keep them.', 'Remove', true))) return;
+      if (!(await confirmDlg('Remove “' + savesCtx.name + '”?', 'The game and all ' + list.length + ' of its saves will be deleted from this device. ' + (syncDir ? 'Copies in the folder “' + syncDir.name + '” are kept.' : 'Back up saves first if you want to keep them.'), 'Remove', true))) return;
       await deleteGame(gameId); closeSheets(); renderLibrary();
     };
     box.appendChild(del);
@@ -1171,46 +1211,235 @@ $('file-input').addEventListener('change', async e => {
 // ── Backup / restore saves (saves only; games stay on device) ──
 function toB64(u) { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }
 function fromB64(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+const packHead = () => '{"format":"dosplay-saves","version":3,"exportedAt":' + Date.now() + ',"states":[';
+async function packState(s) {
+  const data = await stateData(s.id);
+  return data ? JSON.stringify({ gameId: s.gameId, gameName: s.gameName, label: s.label, kind: s.kind, createdAt: s.createdAt, savSize: s.savSize, thumb: s.thumb, changes: toB64(data) }) : null;
+}
+function download(blob, name) {
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
 $('export-btn').onclick = async () => {
   const states = await dbAll('states');
   if (!states.length) { toast('No saves to back up'); return; }
   showLoad('PACKING');
   try {
-    const parts = ['{"format":"dosplay-saves","version":3,"exportedAt":' + Date.now() + ',"states":['];
+    const parts = [packHead()];
     for (let i = 0; i < states.length; i++) { // one save at a time keeps memory flat
-      const s = states[i], data = await stateData(s.id); if (!data) continue;
-      parts.push((parts.length > 1 ? ',' : '') + JSON.stringify({ gameId: s.gameId, gameName: s.gameName, label: s.label, kind: s.kind, createdAt: s.createdAt, savSize: s.savSize, thumb: s.thumb, changes: toB64(data) }));
+      const j = await packState(states[i]); if (!j) continue;
+      parts.push((parts.length > 1 ? ',' : '') + j);
     }
     parts.push(']}');
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(parts, { type: 'application/json' })), download: 'dosplay-saves-' + new Date().toISOString().slice(0, 10) + '.dosplay' });
-    document.body.appendChild(a); a.click(); a.remove();
+    download(new Blob(parts, { type: 'application/json' }), 'dosplay-saves-' + new Date().toISOString().slice(0, 10) + '.dosplay');
     toast('Backed up ' + states.length + ' save' + (states.length > 1 ? 's' : ''));
   } finally { hideLoad(); }
 };
+// Add the saves in a parsed backup that aren't here yet. want(save) can skip some. → { n, skipped }
+async function importStates(obj, want) {
+  const list = obj && (obj.version === 3 ? obj.states : obj.version === 2 ? obj.saves : null);
+  if (!Array.isArray(list)) return null;
+  const have = new Set((await dbAll('states')).map(s => s.gameId + '@' + s.createdAt));
+  let n = 0, skipped = 0;
+  for (const s of list) {
+    if (have.has(s.gameId + '@' + s.createdAt)) { skipped++; continue; } // already on this device
+    if (want && !want(s)) continue;
+    const changes = fromB64(s.changes);
+    if (!zipList(changes).some(x => x.name === 'save/1.sav')) continue;
+    await addState({ gameId: s.gameId, gameName: s.gameName, label: s.label || 'Imported save', kind: s.kind === 'auto' ? 'auto' : 'manual', savSize: s.savSize, size: changes.length, createdAt: s.createdAt, thumb: s.thumb || null }, changes);
+    have.add(s.gameId + '@' + s.createdAt); n++;
+    if (!want) syncMemo(m => { delete m.gone[saveKey(s)]; delete m.sent[saveKey(s)]; }); // picked by hand: wanted again even if deleted before
+  }
+  return { n, skipped };
+}
+// iPhone/iPad gray out files with extensions they don't know, so let any file be picked there (contents are checked anyway)
+if (navigator.maxTouchPoints > 1) $('import-input').removeAttribute('accept');
 $('import-btn').onclick = () => $('import-input').click();
 $('import-input').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const obj = JSON.parse(await f.text());
-    let n = 0, skipped = 0;
-    const list = obj.version === 3 ? obj.states : obj.version === 2 ? obj.saves : null;
-    if (Array.isArray(list)) {
-      const have = new Set((await dbAll('states')).map(s => s.gameId + '@' + s.createdAt));
-      for (const s of list) {
-        if (have.has(s.gameId + '@' + s.createdAt)) { skipped++; continue; } // already on this device
-        const changes = fromB64(s.changes);
-        if (!zipList(changes).some(x => x.name === 'save/1.sav')) continue;
-        await addState({ gameId: s.gameId, gameName: s.gameName, label: s.label || 'Imported save', kind: s.kind === 'auto' ? 'auto' : 'manual', savSize: s.savSize, size: changes.length, createdAt: s.createdAt, thumb: s.thumb || null }, changes);
-        n++;
-      }
-      toast('Restored ' + n + ' save' + (n === 1 ? '' : 's') + (skipped ? ' (' + skipped + ' already here)' : '') + ' — add the matching game if it isn\'t listed');
-    } else if (Array.isArray(obj.saves)) { // v1 backups held whole game bundles
-      for (const s of obj.saves) { if (await importLegacyBundle(fromB64(s.data), (s.meta && s.meta.name) || 'Imported game')) n++; }
-      toast('Imported ' + n + ' game' + (n === 1 ? '' : 's') + ' from old backup');
-    } else throw new Error('Not a DOS/PLAY backup');
-    renderLibrary();
-  } catch (err) { toast('Import failed: ' + (err.message || err), true); }
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  let n = 0, skipped = 0, games = 0, failed = '';
+  for (const f of files) {
+    try {
+      const obj = JSON.parse(await f.text()), got = await importStates(obj);
+      if (got) { n += got.n; skipped += got.skipped; }
+      else if (Array.isArray(obj.saves)) { // v1 backups held whole game bundles
+        for (const s of obj.saves) if (await importLegacyBundle(fromB64(s.data), (s.meta && s.meta.name) || 'Imported game')) games++;
+      } else throw new Error('Not a DOS/PLAY backup');
+    } catch (err) { failed = f.name + ': ' + (err.message || err); }
+  }
+  if (failed) toast('Import failed — ' + failed, true);
+  else if (games) toast('Imported ' + games + ' game' + (games === 1 ? '' : 's') + ' from old backup');
+  else toast('Restored ' + n + ' save' + (n === 1 ? '' : 's') + (skipped ? ' (' + skipped + ' already here)' : '') + (n ? ' — add the matching game if it isn\'t listed' : ''));
+  renderLibrary(); if ($('saves-scrim').classList.contains('show')) renderSaves();
+  syncFolder();
 });
+
+// ═════════════════════════════════════════════════════════════
+// Save folder (e.g. in iCloud Drive) — one .dosplay file per manual save
+//   Laptop, Chrome/Edge: the app reads and writes the folder by itself (File System Access API).
+//   iPhone/iPad and Safari: browsers there can't open a folder, so saves go in and out via Files.
+// Same file format as "Back up saves", so every device can read every file.
+// ═════════════════════════════════════════════════════════════
+const canFolder = !!window.showDirectoryPicker;
+const isDesktop = () => document.documentElement.classList.contains('desktop');
+let syncDir = null, syncState = 'off', syncNote = ''; // syncState: off | prompt (browser wants a click to allow access) | on | error
+let syncing = Promise.resolve(), syncQueued = null;
+const syncForce = new Set(); // renamed saves whose file must be rewritten
+
+// The file name carries which save it is, so files already here never need to be opened
+const saveKey = s => s.gameId.slice(0, 10) + '-' + s.createdAt.toString(36);
+const nameKey = name => { const m = /\((g[0-9a-f]{1,9})-([0-9a-z]+)\)/.exec(name); return m && m[1] + '-' + m[2]; };
+function saveFileName(s) {
+  const d = new Date(s.createdAt), z = n => String(n).padStart(2, '0');
+  const game = String(s.gameName || 'Game').replace(/[\\/:*?"<>|()\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return game + ' ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + '.' + z(d.getMinutes()) + ' (' + saveKey(s) + ').dosplay';
+}
+async function saveBlob(s) {
+  const j = await packState(s); if (!j) throw new Error('That save is missing');
+  return new Blob([packHead(), j, ']}'], { type: 'application/octet-stream' });
+}
+
+// What this device remembers: seen = backup files already read, sent = saves already in the folder
+// (a file you delete there stays deleted), gone = saves deleted here (never brought back by the folder)
+function syncMemo(edit) {
+  let m = {}; try { m = JSON.parse(localStorage.getItem('dp.sync') || '{}'); } catch (e) {}
+  m = Object.assign({ seen: {}, sent: {}, gone: {} }, m);
+  if (edit) { edit(m); try { localStorage.setItem('dp.sync', JSON.stringify(m)); } catch (e) {} }
+  return m;
+}
+// The folder handle lives in its own small database, so the saves database is untouched
+function handleStore(mode, fn) {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('dosplay-sync', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onerror = () => rej(r.error);
+    r.onsuccess = () => { const d = r.result, t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => { d.close(); res(q.result); }; t.onabort = t.onerror = () => { d.close(); rej(t.error); }; };
+  });
+}
+
+function showSync() {
+  const chip = $('sync-chip'), name = syncDir ? '“' + syncDir.name + '”' : '';
+  chip.classList.toggle('on', !!syncDir); chip.classList.toggle('warn', syncState === 'prompt' || syncState === 'error');
+  chip.textContent = syncState === 'prompt' ? '☁ Reconnect save folder' : syncState === 'error' ? '☁ Folder problem — retry' : syncDir ? '☁ ' + syncDir.name : '';
+  $('sync-text').textContent = !canFolder ? 'This browser can’t open a save folder by itself. Use Chrome or Edge for automatic syncing, or move saves with “⬇ Download latest” and “⬆ Import saves” in a game’s saves list.'
+    : syncState === 'prompt' ? '☁ Your browser needs your OK to use the save folder ' + name + ' again.'
+    : syncState === 'error' ? '☁ Couldn’t sync the save folder ' + name + ': ' + syncNote
+    : syncDir ? '☁ Saves are kept in the folder ' + name + '.' + (syncNote ? '\n' + syncNote : '')
+    : '☁ Keep your saves in a folder, e.g. one in iCloud Drive, to share them with your other devices.';
+  $('sync-btn').style.display = canFolder ? '' : 'none';
+  $('sync-btn').textContent = syncState === 'prompt' ? 'Reconnect' : syncState === 'error' ? 'Retry' : syncDir ? 'Change…' : 'Choose folder…';
+  $('sync-off').style.display = syncDir ? '' : 'none';
+}
+async function pickFolder() {
+  let dir;
+  try { dir = await window.showDirectoryPicker({ id: 'dosplay', mode: 'readwrite' }); } catch (e) { if (e.name !== 'AbortError') toast('Couldn’t open that folder: ' + e.message, true); return; }
+  if (syncDir && await syncDir.isSameEntry(dir).catch(() => false)) { syncFolder(); return; }
+  await syncing;
+  syncMemo(m => { m.seen = {}; m.sent = {}; });
+  syncDir = dir; await handleStore('readwrite', st => st.put(dir, 'dir'));
+  syncFolder();
+}
+async function reconnectFolder() {
+  try { await syncDir.requestPermission({ mode: 'readwrite' }); } catch (e) {}
+  return syncFolder();
+}
+$('sync-btn').onclick = () => syncState === 'prompt' || syncState === 'error' ? reconnectFolder() : pickFolder();
+$('sync-chip').onclick = async () => { await reconnectFolder(); if (syncState === 'on') toast('☁ Saves are in sync with “' + syncDir.name + '”'); };
+$('sync-off').onclick = async () => {
+  if (!(await confirmDlg('Stop using “' + syncDir.name + '”?', 'Saves stay on this laptop and in the folder, but no longer sync.', 'Stop'))) return;
+  await syncing; syncDir = null; syncState = 'off'; syncNote = '';
+  await handleStore('readwrite', st => st.delete('dir')); showSync();
+};
+
+// Bring this device and the folder level. One run at a time; calls during a run cause exactly one more.
+function syncFolder(renamedId) {
+  if (renamedId) syncForce.add(renamedId);
+  if (!syncDir) { syncForce.clear(); return Promise.resolve(); }
+  if (!syncQueued) syncQueued = syncing = syncing.then(async () => {
+    syncQueued = null;
+    if (!syncDir) return;
+    try {
+      if (await syncDir.queryPermission({ mode: 'readwrite' }) !== 'granted') syncState = 'prompt';
+      else { await syncRun(syncDir); syncState = 'on'; }
+    } catch (e) { syncState = 'error'; syncNote = e.message || String(e); console.error('Folder sync failed', e); }
+    showSync();
+  });
+  return syncing;
+}
+async function folderFiles(dir) {
+  const out = [];
+  for await (const h of dir.values()) if (h.kind === 'file' && /^[^.].*\.(dosplay|json)$/i.test(h.name)) out.push({ h, key: nameKey(h.name) });
+  return out;
+}
+async function syncRun(dir) {
+  const files = await folderFiles(dir), memo = syncMemo();
+  const games = new Set((await dbAll('games')).map(g => g.id)), prefixes = new Set([...games].map(id => id.slice(0, 10)));
+  const have = new Set((await dbAll('states')).map(saveKey));
+  const waiting = {}; let added = 0, unreadable = 0;
+  // Folder → this device
+  for (const { h, key } of files) {
+    if (key) {
+      if (have.has(key) || memo.gone[key]) continue;
+      if (!prefixes.has(key.split('-')[0])) { const g = h.name.replace(/ \d{4}-\d\d-\d\d .*/, ''); waiting[g] = (waiting[g] || 0) + 1; continue; }
+    }
+    try {
+      const f = await h.getFile(), sig = f.size + ':' + f.lastModified;
+      if (!key && memo.seen[h.name] === sig) continue;
+      const got = await importStates(JSON.parse(await f.text()), s => s.kind !== 'auto' && games.has(s.gameId) && !memo.gone[saveKey(s)]);
+      if (got) added += got.n;
+      if (!key) syncMemo(m => { m.seen[h.name] = sig; });
+    } catch (e) { unreadable++; console.warn('Could not read ' + h.name, e); } // e.g. iCloud still downloading it: tried again next time
+  }
+  // This device → folder
+  const inFolder = new Map(files.filter(f => f.key).map(f => [f.key, f.h.name]));
+  for (const s of await dbAll('states')) {
+    const key = saveKey(s), force = syncForce.has(s.id);
+    if (s.kind === 'auto') continue;
+    if (!force && (inFolder.has(key) || memo.sent[key])) { if (!memo.sent[key]) syncMemo(m => { m.sent[key] = 1; }); continue; }
+    const blob = await saveBlob(s).catch(() => null); if (!blob) continue; // deleted a moment ago
+    const w = await (await dir.getFileHandle(inFolder.get(key) || saveFileName(s), { create: true })).createWritable();
+    try { await w.write(blob); await w.close(); } catch (e) { try { await w.abort(); } catch (_) {} throw e; }
+    syncForce.delete(s.id); syncMemo(m => { m.sent[key] = 1; });
+  }
+  syncNote = [...Object.entries(waiting).map(([g, n]) => n + ' save' + (n > 1 ? 's' : '') + ' for “' + g + '” will appear once you load that game here (same file as on your other device).'),
+    ...(unreadable ? [unreadable + ' file' + (unreadable > 1 ? 's' : '') + ' couldn’t be read yet.'] : [])].join('\n');
+  if (added) {
+    logEvt('info', 'Folder sync: ' + added + ' new save(s)');
+    toast('☁ ' + added + ' new save' + (added > 1 ? 's' : '') + ' from “' + dir.name + '”');
+    renderLibrary(); if ($('saves-scrim').classList.contains('show')) renderSaves();
+  }
+}
+// A save deleted here is deleted from the folder too
+async function syncForget(s) {
+  if (!syncDir || s.kind === 'auto') return;
+  const key = saveKey(s); syncMemo(m => { m.gone[key] = 1; });
+  await syncing;
+  try { for (const { h, key: k } of await folderFiles(syncDir)) if (k === key) await syncDir.removeEntry(h.name); }
+  catch (e) { console.warn('Could not delete from folder', e); toast('Deleted here, but its file in “' + syncDir.name + '” is still there', true); }
+}
+async function initSync() {
+  if (canFolder) try { syncDir = await handleStore('readonly', st => st.get('dir')) || null; } catch (e) {}
+  showSync(); await syncFolder();
+}
+// Coming back to the window: pick up saves that arrived meanwhile
+window.addEventListener('focus', () => { if (!busy) syncFolder(); });
+
+// By hand (iPhone/iPad, Safari): share sheet → Save to Files; plain download on a laptop
+$('saves-get').onclick = () => $('import-input').click();
+$('saves-send').onclick = async () => {
+  const s = (await statesOf(savesCtx.gameId)).find(x => x.kind !== 'auto');
+  if (!s) { toast('No save to send yet'); return; }
+  try {
+    const blob = await saveBlob(s), file = new File([blob], saveFileName(s), { type: blob.type });
+    if (isDesktop() || !navigator.canShare || !navigator.canShare({ files: [file] })) { download(blob, file.name); toast('⬇ “' + s.label + '” is in your downloads'); return; }
+    const share = () => navigator.share({ files: [file] }).catch(e => {
+      if (e.name === 'NotAllowedError') toast('Ready — tap here to send “' + s.label + '”', false, share); // took too long since the tap
+      else if (e.name !== 'AbortError') toast('Couldn’t send: ' + e.message, true);
+    });
+    await share();
+  } catch (e) { toast('Couldn’t send: ' + (e.message || e), true); }
+};
 
 // ── One-time rescue of v1 saves (they were whole game bundles) ──
 async function importLegacyBundle(bytes, name) {
@@ -1261,10 +1490,27 @@ function typeChar(ch) {
   if (shift) keyEvt(SHIFT, false);
 }
 
+// Physical keyboard: js-dos sends every key to the game, so step in first when a key is meant for the app
+window.addEventListener('keydown', e => {
+  const open = [...document.querySelectorAll('.scrim.show')].pop(); // the dialog comes last, on top of any sheet
+  if (open) {
+    const btns = open.id === 'dlg-scrim' ? [...$('dlg-row').children] : [];
+    if (e.key === 'Escape') { e.preventDefault(); if (btns.length) btns[0].click(); else closeSheets(); }
+    else if (e.target.type === 'text') return; // typing a name
+    else if (e.key === 'Enter' && !e.repeat) { const ok = btns.find(b => b.classList.contains('primary')); if (ok) { e.preventDefault(); ok.click(); } } // never confirms a delete
+    e.stopImmediatePropagation(); // the game must not see keys typed at a dialog
+  } else if ((e.metaKey || e.key === 'Meta') && CI) { // (js-dos would even type “[” for the ⌘ key itself)
+    // ⌘ shortcuts belong to the Mac (its browsers also never report the key-up, which would leave the key stuck in the game)
+    if (e.key.toLowerCase() === 's') { e.preventDefault(); if (!e.repeat) saveState(); }
+    e.stopImmediatePropagation();
+  }
+}, true);
+if (/Mac/.test(navigator.platform)) $('tab-save').title = 'Save (⌘S)';
+
 // js-dos hijacks F6/F7 on DOSBox-X as quick save/load. Sierra games use those keys,
 // so intercept them first and pass them to the game as plain keys.
 ['keydown', 'keyup'].forEach(type => window.addEventListener(type, e => {
-  if ((e.key === 'F6' || e.key === 'F7') && CI && e.target.type !== 'text') {
+  if ((e.key === 'F6' || e.key === 'F7') && !e.metaKey && CI && e.target.type !== 'text') {
     e.stopImmediatePropagation(); e.preventDefault();
     if (!e.repeat) keyEvt(KBD[e.key], type === 'keydown');
   }
@@ -1354,10 +1600,12 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
 // Boot
 (async () => {
+  showSync();
   await migrateV1();
   try { await migrateSlots(); } catch (e) { console.error('Save migration failed', e); }
   await renderLibrary();
   await checkLastSession();
+  initSync();
   // Coming back from "Reload latest save" after a crash
   let pending = null;
   try { pending = JSON.parse(sessionStorage.getItem('dp.pending') || 'null'); sessionStorage.removeItem('dp.pending'); } catch (e) {}
@@ -1365,7 +1613,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 })();
 
 // Test hook (harmless in production)
-window.__dosplay = { get ci() { return CI; }, get current() { return current; }, get frames() { return frames; }, get busy() { return busy; }, saveState, loadState, launch, eject, statesOf, openSaves, emuTrouble, tapKey, typeChar };
+window.__dosplay = { get ci() { return CI; }, get current() { return current; }, get frames() { return frames; }, get busy() { return busy; }, saveState, loadState, launch, eject, statesOf, openSaves, emuTrouble, tapKey, typeChar, syncFolder, get syncState() { return syncState; } };
 })();
 </script>
 </body>
